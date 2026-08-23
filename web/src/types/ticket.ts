@@ -9,6 +9,16 @@ export type TicketStatusCode =
 
 export type TicketPriority = 'low' | 'medium' | 'high' | 'critical';
 
+export type RoleCode =
+  | 'admin'
+  | 'moa'
+  | 'moe'
+  | 'conducteur_travaux'
+  | 'chef_chantier'
+  | 'sous_traitant'
+  | 'qse'
+  | 'observateur';
+
 export type TicketTypeCode =
   | 'RFI'
   | 'PUNCH'

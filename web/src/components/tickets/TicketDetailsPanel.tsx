@@ -22,7 +22,7 @@ import {
   STATUS_DESCRIPTIONS,
   formatShortDate,
 } from './ticket-visuals';
-import { TICKET_PRIORITY_LABELS, type Ticket, type TicketPriority } from '@/types/ticket';
+import { TICKET_PRIORITY_LABELS, type RoleCode, type Ticket, type TicketPriority } from '@/types/ticket';
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{children}</p>;
@@ -693,7 +693,7 @@ export function TicketDetailsPanel({ ticket }: { ticket: Ticket }) {
             {ticket.reporter.roleName ? (
               <span
                 className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                  REPORTER_ROLE_BADGE_CLASSES[ticket.reporter.roleCode ?? ''] ?? 'bg-gray-100 text-gray-600'
+                  REPORTER_ROLE_BADGE_CLASSES[ticket.reporter.roleCode as RoleCode] ?? 'bg-gray-100 text-gray-600'
                 }`}
               >
                 {ticket.reporter.roleName}

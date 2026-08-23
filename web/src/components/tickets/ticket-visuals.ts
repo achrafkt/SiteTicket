@@ -12,7 +12,7 @@ import {
   Lock,
   Undo2,
 } from 'lucide-react';
-import type { TicketPriority, TicketStatusCode } from '@/types/ticket';
+import type { RoleCode, TicketPriority, TicketStatusCode } from '@/types/ticket';
 import type { DueDateUrgency } from '@/lib/ticket-rules';
 
 export const DUE_DATE_TEXT_CLASSES: Record<DueDateUrgency, string> = {
@@ -101,7 +101,7 @@ export const PRIORITY_ICON_BG_CLASSES: Record<TicketPriority, string> = {
   low: 'bg-green-50',
 };
 
-export const REPORTER_ROLE_BADGE_CLASSES: Record<string, string> = {
+export const REPORTER_ROLE_BADGE_CLASSES: Record<RoleCode, string> = {
   moa: 'bg-purple-100 text-purple-700',
   moe: 'bg-indigo-100 text-indigo-700',
   conducteur_travaux: 'bg-blue-100 text-blue-700',
