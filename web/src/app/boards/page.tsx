@@ -14,6 +14,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { useTicketStore } from '@/store/ticket-store';
+import { getTicketPermissionGuard } from '@/lib/ticket-permissions';
 import { CreateTicketPanel } from '@/components/tickets/CreateTicketPanel';
 import { TicketDetailsPanel } from '@/components/tickets/TicketDetailsPanel';
 import { BoardFilterBar } from '@/components/boards/BoardFilterBar';
@@ -23,6 +24,7 @@ import { EMPTY_BOARD_FILTERS, type BoardFilters } from '@/components/boards/boar
 
 export default function BoardsPage() {
   const tickets = useTicketStore((state) => state.tickets);
+  const currentUser = useTicketStore((state) => state.currentUser);
   const statuses = useTicketStore((state) => state.statuses);
   const types = useTicketStore((state) => state.types);
   const projects = useTicketStore((state) => state.projects);
@@ -99,6 +101,7 @@ export default function BoardsPage() {
     if (!over) return;
     const ticket = tickets.find((candidate) => candidate.id === active.id);
     if (!ticket || over.id === ticket.statusId) return;
+    if (!getTicketPermissionGuard(currentUser, ticket).canModify) return;
     updateTicketStatus(active.id as string, over.id as string);
   }
 
