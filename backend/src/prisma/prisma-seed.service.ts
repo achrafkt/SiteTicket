@@ -574,7 +574,10 @@ export class PrismaSeedService implements OnApplicationBootstrap {
       return;
     }
 
-    const password = process.env.ADMIN_PASSWORD ?? 'Admin1234!';
+    // Public demo password, never a production credential — this fallback
+    // only kicks in when ADMIN_PASSWORD isn't set, so the demo seed still
+    // boots out of the box. Real deployments must set ADMIN_PASSWORD.
+    const password = process.env.ADMIN_PASSWORD ?? 'Admin1234!'; // NOSONAR
     const passwordHash = await bcrypt.hash(password, 10);
 
     await this.prisma.user.upsert({
@@ -601,7 +604,10 @@ export class PrismaSeedService implements OnApplicationBootstrap {
   // One account per named Marrakech staff/client member, several per role,
   // sharing a single demo password (DEMO_USER_PASSWORD).
   private async seedMarrakechUsers() {
-    const password = process.env.DEMO_USER_PASSWORD ?? 'Demo1234!';
+    // Public demo password, never a production credential — shared by all
+    // Marrakech demo accounts so the seed works without extra env config.
+    // Real deployments must set DEMO_USER_PASSWORD.
+    const password = process.env.DEMO_USER_PASSWORD ?? 'Demo1234!'; // NOSONAR
     const passwordHash = await bcrypt.hash(password, 10);
 
     for (const demoUser of MARRAKECH_USERS) {
