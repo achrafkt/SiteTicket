@@ -118,11 +118,11 @@ export function HelpMenu() {
                 support@siteticket.app
               </a>
               <a
-                href="tel:+33100000000"
+                href="tel:+212634557829"
                 className="mt-1 flex items-center gap-2.5 rounded-lg px-0.5 py-1.5 text-sm text-gray-700 transition-colors hover:text-blue-700"
               >
                 <Phone size={15} className="shrink-0 text-gray-400" />
-                +33 1 00 00 00 00
+                +212 6 34 55 78 29
               </a>
             </div>
           </div>
