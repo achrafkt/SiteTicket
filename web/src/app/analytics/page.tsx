@@ -91,6 +91,10 @@ export default function AnalyticsPage() {
         </div>
       ) : data ? (
         <div className={`flex flex-col gap-5 transition-opacity ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
+          {error ? (
+            <div className="rounded-md border border-red-100 bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>
+          ) : null}
+
           <div className="flex flex-wrap gap-3">
             <KpiCard label="Total tickets" value={String(data.kpis.total)} icon={TicketIcon} />
             <KpiCard label="Tickets ouverts" value={String(data.kpis.open)} icon={CircleDot} />
