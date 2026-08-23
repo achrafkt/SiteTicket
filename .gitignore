@@ -7,5 +7,6 @@ backend/uploads/
 web/.env.local
 web/.next/
 coverage/
+.scannerwork/
 .DS_Store
 .vscode/
