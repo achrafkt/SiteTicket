@@ -9,6 +9,7 @@ import {
   VIEWS_SIDEBAR_DEFAULT_WIDTH,
 } from '@/store/ticket-store';
 import { TicketCard } from './TicketCard';
+import type { TicketPriority } from '@/types/ticket';
 
 const BASE_LIST_WIDTH = 336;
 
@@ -23,7 +24,7 @@ const VIEW_TITLES: Record<string, string> = {
   overdue_by_lot: 'En retard par lot',
 };
 
-const PRIORITY_ORDER: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+const PRIORITY_ORDER: Record<TicketPriority, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 
 type SortKey = 'recent' | 'priority' | 'dueDate';
 

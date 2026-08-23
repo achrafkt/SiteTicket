@@ -150,33 +150,38 @@ export default function KnowledgePage() {
             </button>
           </div>
         ) : (
-          <>
-            <ArticleList
-              articles={visibleArticles}
-              activeArticleId={activeArticleId}
-              onSelect={setActiveArticleId}
-              canManage={canManage}
-              onCreate={() => {
-                setEditingArticle(null);
-                setEditorOpen(true);
-              }}
-            />
-            <ArticleDetail
-              article={activeArticle}
-              roles={roles}
-              canManage={canManage}
-              onEdit={() => {
-                setEditingArticle(activeArticle);
-                setEditorOpen(true);
-              }}
-              onDelete={handleDelete}
-              isDeleting={isDeleting}
-              onUploadFile={handleUploadFile}
-              onRemoveFile={handleRemoveFile}
-              isUploadingFile={isUploadingFile}
-              fileError={fileError}
-            />
-          </>
+          <div className="flex flex-1 flex-col overflow-hidden">
+            {loadError ? (
+              <div className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-600">{loadError}</div>
+            ) : null}
+            <div className="flex flex-1 overflow-hidden">
+              <ArticleList
+                articles={visibleArticles}
+                activeArticleId={activeArticleId}
+                onSelect={setActiveArticleId}
+                canManage={canManage}
+                onCreate={() => {
+                  setEditingArticle(null);
+                  setEditorOpen(true);
+                }}
+              />
+              <ArticleDetail
+                article={activeArticle}
+                roles={roles}
+                canManage={canManage}
+                onEdit={() => {
+                  setEditingArticle(activeArticle);
+                  setEditorOpen(true);
+                }}
+                onDelete={handleDelete}
+                isDeleting={isDeleting}
+                onUploadFile={handleUploadFile}
+                onRemoveFile={handleRemoveFile}
+                isUploadingFile={isUploadingFile}
+                fileError={fileError}
+              />
+            </div>
+          </div>
         )}
       </div>
 

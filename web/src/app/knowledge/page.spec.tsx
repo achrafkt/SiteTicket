@@ -406,7 +406,7 @@ describe('KnowledgePage — deleting an article', () => {
     expect(mockedDeleteArticle).not.toHaveBeenCalled();
   });
 
-  it('keeps the article selected when deletion fails (the load-error path has no dedicated UI here)', async () => {
+  it('keeps the article selected and shows the error banner when deletion fails', async () => {
     mockedDeleteArticle.mockRejectedValue(new ApiError('Suppression impossible.', 500));
     const user = userEvent.setup();
     render(<KnowledgePage />);
@@ -417,6 +417,7 @@ describe('KnowledgePage — deleting an article', () => {
     await waitFor(() => expect(mockedDeleteArticle).toHaveBeenCalledWith('article-1'));
     expect(screen.getByText('Article actif : Consignes de sécurité')).toBeInTheDocument();
     expect(screen.getByText('Articles visibles : 1')).toBeInTheDocument();
+    expect(await screen.findByText('Suppression impossible.')).toBeInTheDocument();
   });
 });
 

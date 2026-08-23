@@ -186,6 +186,24 @@ describe('TicketList — sort and blocking filter', () => {
     const titles = screen.getAllByText(/Basse|Haute/).map((el) => el.textContent);
     expect(titles.indexOf('Haute')).toBeLessThan(titles.indexOf('Basse'));
   });
+
+  it('sorts a critical-priority ticket before lower priorities', async () => {
+    const user = userEvent.setup();
+    const tickets = [
+      makeTicket({ id: 't-1', title: 'Basse', priority: 'low' }),
+      makeTicket({ id: 't-2', title: 'Haute', priority: 'high' }),
+      makeTicket({ id: 't-3', title: 'Critique', priority: 'critical' }),
+    ];
+    setupStore({ tickets });
+    render(<TicketList />);
+
+    await user.click(screen.getByTitle('Trier la liste'));
+    await user.click(screen.getByText('Priorité'));
+
+    const titles = screen.getAllByText(/Basse|Haute|Critique/).map((el) => el.textContent);
+    expect(titles.indexOf('Critique')).toBeLessThan(titles.indexOf('Haute'));
+    expect(titles.indexOf('Haute')).toBeLessThan(titles.indexOf('Basse'));
+  });
 });
 
 describe('TicketList — checkbox selection banner', () => {
