@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ElementType } from 'react';
-import { ChevronDown, Headset, LayoutGrid, User, Clock, ArrowUp, UserX, Inbox } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronDown, Sparkles, LayoutGrid, User, Clock, ArrowUp, UserX, Inbox } from 'lucide-react';
 import {
   filterTicketsByView,
   useTicketStore,
@@ -150,20 +151,20 @@ export function ViewsSidebar() {
         </nav>
 
         <div className="mt-auto flex flex-col items-center gap-1.5 border-t border-slate-200 pt-3">
-          <button
-            type="button"
-            title="Chats en direct"
+          <Link
+            href="/copilot"
+            title="Copilote IA"
             className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-white hover:text-slate-700"
           >
-            <Headset size={17} />
-          </button>
-          <button
-            type="button"
+            <Sparkles size={17} />
+          </Link>
+          <Link
+            href="/boards"
             title="Tableaux"
             className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-white hover:text-slate-700"
           >
             <LayoutGrid size={17} />
-          </button>
+          </Link>
         </div>
 
         <ResizeHandle currentWidth={viewsSidebarWidth} isCollapsed={isCollapsed} onResize={setViewsSidebarWidth} />
@@ -207,20 +208,20 @@ export function ViewsSidebar() {
         </div>
 
         <div className="mt-6 flex flex-col gap-2 border-t border-slate-200 px-2 pt-4">
-          <button
-            type="button"
+          <Link
+            href="/copilot"
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[11px] font-semibold text-slate-500 transition-all duration-200 hover:bg-white hover:text-slate-700 hover:shadow-[0_8px_18px_rgba(15,23,42,0.04)]"
           >
-            <Headset size={16} className="shrink-0 text-slate-500" />
-            <span>Chats en direct</span>
-          </button>
-          <button
-            type="button"
+            <Sparkles size={16} className="shrink-0 text-slate-500" />
+            <span>Copilote IA</span>
+          </Link>
+          <Link
+            href="/boards"
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[11px] font-semibold text-slate-500 transition-all duration-200 hover:bg-white hover:text-slate-700 hover:shadow-[0_8px_18px_rgba(15,23,42,0.04)]"
           >
             <LayoutGrid size={16} className="shrink-0 text-slate-500" />
             <span>Tableaux</span>
-          </button>
+          </Link>
         </div>
       </div>
 
