@@ -457,28 +457,7 @@ describe('UsersService', () => {
       ).rejects.toThrow('Cette adresse e-mail est déjà utilisée.');
     });
 
-    it('hashes a new password when provided', async () => {
-      prisma.user.findUnique.mockResolvedValue(
-        activeAdmin({ role: { code: RoleCode.chef_chantier } }) as never,
-      );
-      bcrypt.hash.mockResolvedValue('hashed-new');
-      prisma.user.update.mockResolvedValue({ id: 'target-1' } as never);
-
-      await service.update(
-        'target-1',
-        { password: 'new-pass' },
-        'actor-1',
-      );
-
-      expect(bcrypt.hash).toHaveBeenCalledWith('new-pass', 10);
-      expect(prisma.user.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ password_hash: 'hashed-new' }),
-        }),
-      );
-    });
-
-    it('leaves the password hash undefined when no new password is given', async () => {
+    it('never touches the password hash', async () => {
       prisma.user.findUnique.mockResolvedValue(
         activeAdmin({ role: { code: RoleCode.chef_chantier } }) as never,
       );
@@ -489,9 +468,41 @@ describe('UsersService', () => {
       expect(bcrypt.hash).not.toHaveBeenCalled();
       expect(prisma.user.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ password_hash: undefined }),
+          data: expect.not.objectContaining({ password_hash: expect.anything() }),
         }),
       );
+    });
+  });
+
+  describe('resetPassword()', () => {
+    it('throws NotFound when the target user does not exist', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.resetPassword('missing', { password: 'new-pass' }),
+      ).rejects.toThrow('Utilisateur introuvable.');
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('hashes and stores the new password', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'target-1',
+        is_active: true,
+        role: { code: RoleCode.chef_chantier },
+      } as never);
+      bcrypt.hash.mockResolvedValue('hashed-new');
+      prisma.user.update.mockResolvedValue({ id: 'target-1' } as never);
+
+      const result = await service.resetPassword('target-1', {
+        password: 'new-pass',
+      });
+
+      expect(result).toEqual({ success: true });
+      expect(bcrypt.hash).toHaveBeenCalledWith('new-pass', 10);
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'target-1' },
+        data: { password_hash: 'hashed-new' },
+      });
     });
   });
 

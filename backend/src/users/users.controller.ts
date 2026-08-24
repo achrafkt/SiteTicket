@@ -27,6 +27,7 @@ import {
 } from '../common/uploads.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
@@ -128,6 +129,16 @@ export class UsersController {
       throw new Error('Authenticated user required');
     }
     return this.usersService.update(id, updateUserDto, actorId);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  @Patch(':id/reset-password')
+  resetPassword(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() resetPasswordDto: ResetPasswordDto,
+  ) {
+    return this.usersService.resetPassword(id, resetPasswordDto);
   }
 
   @UseGuards(RolesGuard)

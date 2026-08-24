@@ -5,19 +5,28 @@ import { ApiError } from '@/lib/api';
 import { useTicketStore } from '@/store/ticket-store';
 import { makePerson } from '@/test-utils/fixtures';
 import type { ApiAdminUser, ApiRole } from '@/lib/admin-api';
-import { createAdminUser, deleteAdminUser, getAdminUsers, getRoles, updateAdminUser } from '@/lib/admin-api';
+import {
+  createAdminUser,
+  deleteAdminUser,
+  getAdminUsers,
+  getRoles,
+  resetAdminUserPassword,
+  updateAdminUser,
+} from '@/lib/admin-api';
 import UsersSettingsPage from './page';
 
-// UsersSettingsPage (and the CreateUserPanel it opens) talk to lib/admin-api.ts
-// directly (getAdminUsers/getRoles/updateAdminUser/deleteAdminUser/createAdminUser),
-// so that module is mocked here instead of hitting the network, mirroring
-// ProjectMembersPanel.spec.tsx's approach to the same module.
+// UsersSettingsPage (and the CreateUserPanel/ResetPasswordPanel it opens) talk
+// to lib/admin-api.ts directly (getAdminUsers/getRoles/updateAdminUser/
+// deleteAdminUser/createAdminUser/resetAdminUserPassword), so that module is
+// mocked here instead of hitting the network, mirroring ProjectMembersPanel.spec.tsx's
+// approach to the same module.
 vi.mock('@/lib/admin-api', () => ({
   getAdminUsers: vi.fn(),
   getRoles: vi.fn(),
   updateAdminUser: vi.fn(),
   deleteAdminUser: vi.fn(),
   createAdminUser: vi.fn(),
+  resetAdminUserPassword: vi.fn(),
 }));
 
 const mockedGetUsers = vi.mocked(getAdminUsers);
@@ -25,6 +34,7 @@ const mockedGetRoles = vi.mocked(getRoles);
 const mockedUpdateUser = vi.mocked(updateAdminUser);
 const mockedDeleteUser = vi.mocked(deleteAdminUser);
 const mockedCreateUser = vi.mocked(createAdminUser);
+const mockedResetPassword = vi.mocked(resetAdminUserPassword);
 
 const roles: ApiRole[] = [
   { id: 'role-admin', code: 'admin', name: 'Admin', description: null },
@@ -53,6 +63,7 @@ beforeEach(() => {
   mockedUpdateUser.mockReset().mockResolvedValue(makeUser());
   mockedDeleteUser.mockReset().mockResolvedValue({ success: true });
   mockedCreateUser.mockReset().mockResolvedValue(makeUser());
+  mockedResetPassword.mockReset().mockResolvedValue({ success: true });
   useTicketStore.setState({ currentUser: makePerson({ id: 'me', roleCode: 'admin' }) });
 });
 
@@ -282,5 +293,44 @@ describe('UsersSettingsPage — creating a user', () => {
 
     expect(await screen.findByText('Carla Petit')).toBeInTheDocument();
     expect(screen.queryByText('Nouvel utilisateur', { selector: 'h2' })).not.toBeInTheDocument();
+  });
+});
+
+describe('UsersSettingsPage — resetting a password', () => {
+  it('opens the reset-password panel for a user and closes it', async () => {
+    const user = userEvent.setup();
+    render(<UsersSettingsPage />);
+    await screen.findByText('Alice Martin');
+
+    await user.click(document.querySelector('svg.lucide-key-round')!.closest('button')!);
+    expect(screen.getByText('Réinitialiser le mot de passe', { selector: 'h2' })).toBeInTheDocument();
+
+    await user.click(document.querySelector('svg.lucide-x')!.closest('button')!);
+    expect(screen.queryByText('Réinitialiser le mot de passe', { selector: 'h2' })).not.toBeInTheDocument();
+  });
+
+  it('resets the password with the pre-generated value', async () => {
+    const user = userEvent.setup();
+    render(<UsersSettingsPage />);
+    await screen.findByText('Alice Martin');
+
+    await user.click(document.querySelector('svg.lucide-key-round')!.closest('button')!);
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }));
+
+    await waitFor(() => expect(mockedResetPassword).toHaveBeenCalledTimes(1));
+    expect(mockedResetPassword).toHaveBeenCalledWith('user-1', expect.any(String));
+    expect(await screen.findByText('Mot de passe réinitialisé.')).toBeInTheDocument();
+  });
+
+  it('shows an error message when the reset fails', async () => {
+    const user = userEvent.setup();
+    mockedResetPassword.mockRejectedValue(new ApiError('Action impossible.', 403));
+    render(<UsersSettingsPage />);
+    await screen.findByText('Alice Martin');
+
+    await user.click(document.querySelector('svg.lucide-key-round')!.closest('button')!);
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }));
+
+    expect(await screen.findByText('Action impossible.')).toBeInTheDocument();
   });
 });

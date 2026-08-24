@@ -10,8 +10,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+
+const PASSWORD_SALT_ROUNDS = 10;
 
 const userSelect = {
   id: true,
@@ -132,7 +135,19 @@ export class UsersService {
       throw new BadRequestException('Le mot de passe actuel est incorrect.');
     }
 
-    const passwordHash = await bcrypt.hash(changePasswordDto.newPassword, 10);
+    const passwordHash = await this.hashPassword(changePasswordDto.newPassword);
+    await this.prisma.user.update({
+      where: { id },
+      data: { password_hash: passwordHash },
+    });
+
+    return { success: true };
+  }
+
+  async resetPassword(id: string, resetPasswordDto: ResetPasswordDto) {
+    await this.getUserGuardInfo(id);
+
+    const passwordHash = await this.hashPassword(resetPasswordDto.password);
     await this.prisma.user.update({
       where: { id },
       data: { password_hash: passwordHash },
@@ -192,7 +207,7 @@ export class UsersService {
       throw new BadRequestException('Cette adresse e-mail est déjà utilisée.');
     }
 
-    const passwordHash = await bcrypt.hash(createUserDto.password, 10);
+    const passwordHash = await this.hashPassword(createUserDto.password);
 
     return this.prisma.user.create({
       data: {
@@ -276,9 +291,6 @@ export class UsersService {
         email: updateUserDto.email,
         phone: updateUserDto.phone,
         is_active: updateUserDto.isActive,
-        password_hash: updateUserDto.password
-          ? await bcrypt.hash(updateUserDto.password, 10)
-          : undefined,
       },
       select: userSelect,
     });
@@ -325,6 +337,10 @@ export class UsersService {
     }
 
     return { success: true };
+  }
+
+  private hashPassword(password: string) {
+    return bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
   }
 
   private async ensureRoleExists(roleId: string) {

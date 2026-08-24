@@ -6,8 +6,8 @@ export class ChangePasswordDto {
   currentPassword!: string;
 
   @IsString({ message: 'Le nouveau mot de passe est requis.' })
-  @MinLength(8, {
-    message: 'Le nouveau mot de passe doit contenir au moins 8 caractères.',
+  @MinLength(4, {
+    message: 'Le nouveau mot de passe doit contenir au moins 4 caractères.',
   })
   newPassword!: string;
 }

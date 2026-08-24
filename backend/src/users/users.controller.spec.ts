@@ -29,6 +29,7 @@ describe('UsersController', () => {
       changePassword: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      resetPassword: jest.fn(),
       remove: jest.fn(),
     } as unknown as jest.Mocked<UsersService>;
 
@@ -149,6 +150,16 @@ describe('UsersController', () => {
       'Authenticated user required',
     );
     expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it('resetPassword delegates with id and dto', async () => {
+    const dto = { password: 'new-pass' } as never;
+    service.resetPassword.mockResolvedValue({ success: true } as never);
+
+    const result = await controller.resetPassword('user-2', dto);
+
+    expect(service.resetPassword).toHaveBeenCalledWith('user-2', dto);
+    expect(result).toEqual({ success: true });
   });
 
   it('remove delegates with id and the actor id resolved from the request', async () => {

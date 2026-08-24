@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Plus, RefreshCw, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
+import { KeyRound, Plus, RefreshCw, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
 import { Dropdown } from '@/components/tickets/Dropdown';
 import { CreateUserPanel } from '@/components/settings/CreateUserPanel';
+import { ResetPasswordPanel } from '@/components/settings/ResetPasswordPanel';
 import { ApiError } from '@/lib/api';
 import { useTicketStore } from '@/store/ticket-store';
 import {
@@ -40,6 +41,7 @@ export default function UsersSettingsPage() {
   const [rowError, setRowError] = useState<string | null>(null);
   const [isPanelOpen, setPanelOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [resettingUser, setResettingUser] = useState<ApiAdminUser | null>(null);
 
   async function load() {
     setIsLoading(true);
@@ -233,19 +235,29 @@ export default function UsersSettingsPage() {
                       </button>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteUser(user)}
-                        disabled={deleteLocked || isDeleting}
-                        title={deleteLocked ? (guardReason ?? undefined) : 'Supprimer'}
-                        className="inline-flex items-center gap-1.5 rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400"
-                      >
-                        {isDeleting ? (
-                          <RefreshCw size={14} className="animate-spin" />
-                        ) : (
-                          <Trash2 size={14} />
-                        )}
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setResettingUser(user)}
+                          title="Réinitialiser le mot de passe"
+                          className="inline-flex items-center gap-1.5 rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600"
+                        >
+                          <KeyRound size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteUser(user)}
+                          disabled={deleteLocked || isDeleting}
+                          title={deleteLocked ? (guardReason ?? undefined) : 'Supprimer'}
+                          className="inline-flex items-center gap-1.5 rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400"
+                        >
+                          {isDeleting ? (
+                            <RefreshCw size={14} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -271,6 +283,10 @@ export default function UsersSettingsPage() {
             setPanelOpen(false);
           }}
         />
+      ) : null}
+
+      {resettingUser ? (
+        <ResetPasswordPanel user={resettingUser} onClose={() => setResettingUser(null)} />
       ) : null}
     </section>
   );

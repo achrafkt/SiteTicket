@@ -32,7 +32,7 @@ export type CreateUserPayload = {
   isActive?: boolean;
 };
 
-export type UpdateUserPayload = Partial<CreateUserPayload>;
+export type UpdateUserPayload = Partial<Omit<CreateUserPayload, 'password'>>;
 
 export function getRoles() {
   return apiFetch<ApiRole[]>('/roles');
@@ -59,6 +59,13 @@ export function updateAdminUser(id: string, payload: UpdateUserPayload) {
 export function deleteAdminUser(id: string) {
   return apiFetch<{ success: boolean }>(`/users/${id}`, {
     method: 'DELETE',
+  });
+}
+
+export function resetAdminUserPassword(id: string, password: string) {
+  return apiFetch<{ success: boolean }>(`/users/${id}/reset-password`, {
+    method: 'PATCH',
+    body: JSON.stringify({ password }),
   });
 }
 

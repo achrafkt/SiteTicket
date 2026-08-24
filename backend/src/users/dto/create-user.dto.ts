@@ -28,8 +28,8 @@ export class CreateUserDto {
   phone?: string;
 
   @IsString({ message: 'Le mot de passe est requis.' })
-  @MinLength(8, {
-    message: 'Le mot de passe doit contenir au moins 8 caractères.',
+  @MinLength(4, {
+    message: 'Le mot de passe doit contenir au moins 4 caractères.',
   })
   password!: string;
 

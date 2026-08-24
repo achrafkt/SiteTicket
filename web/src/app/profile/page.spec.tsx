@@ -248,20 +248,20 @@ describe('ProfilePage — avatar removal', () => {
 });
 
 describe('ProfilePage — change password', () => {
-  it('rejects a new password shorter than 8 characters', async () => {
+  it('rejects a new password shorter than 4 characters', async () => {
     const user = userEvent.setup();
     render(<ProfilePage />);
     await screen.findByText('Mon profil');
 
     const passwordInputs = document.querySelectorAll('input[type="password"]');
     await user.type(passwordInputs[0], 'oldpass1');
-    await user.type(passwordInputs[1], 'short');
-    await user.type(passwordInputs[2], 'short');
+    await user.type(passwordInputs[1], 'abc');
+    await user.type(passwordInputs[2], 'abc');
 
     await user.click(screen.getByRole('button', { name: 'Modifier le mot de passe' }));
 
     expect(
-      screen.getByText('Le nouveau mot de passe doit contenir au moins 8 caractères.'),
+      screen.getByText('Le nouveau mot de passe doit contenir au moins 4 caractères.'),
     ).toBeInTheDocument();
     expect(mockedChangePassword).not.toHaveBeenCalled();
   });

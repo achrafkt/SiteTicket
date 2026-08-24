@@ -161,8 +161,8 @@ export default function ProfilePage() {
     setPasswordError(null);
     setPasswordSuccess(false);
 
-    if (newPassword.length < 8) {
-      setPasswordError('Le nouveau mot de passe doit contenir au moins 8 caractères.');
+    if (newPassword.length < 4) {
+      setPasswordError('Le nouveau mot de passe doit contenir au moins 4 caractères.');
       return;
     }
     if (newPassword !== confirmPassword) {

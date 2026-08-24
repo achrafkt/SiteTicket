@@ -1,20 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, RefreshCw, Wand2, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { Dropdown } from '@/components/tickets/Dropdown';
 import { ApiError } from '@/lib/api';
+import { generateTemporaryPassword } from '@/lib/generate-temporary-password';
 import { createAdminUser, type ApiAdminUser, type ApiRole } from '@/lib/admin-api';
 import { FieldLabel } from './FieldLabel';
-
-function generateTemporaryPassword(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-  let result = '';
-  for (let i = 0; i < 12; i += 1) {
-    result += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return result;
-}
+import { TemporaryPasswordField } from './TemporaryPasswordField';
 
 type CreateUserPanelProps = {
   roles: ApiRole[];
@@ -29,7 +22,6 @@ export function CreateUserPanel({ roles, onClose, onCreated }: CreateUserPanelPr
   const [phone, setPhone] = useState('');
   const [roleId, setRoleId] = useState(roles[0]?.id ?? '');
   const [password, setPassword] = useState(generateTemporaryPassword);
-  const [copied, setCopied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +30,7 @@ export function CreateUserPanel({ roles, onClose, onCreated }: CreateUserPanelPr
     lastName.trim().length > 0 &&
     email.trim().length > 0 &&
     roleId.length > 0 &&
-    password.length >= 8 &&
+    password.length >= 4 &&
     !isSubmitting;
 
   async function handleSubmit() {
@@ -59,16 +51,6 @@ export function CreateUserPanel({ roles, onClose, onCreated }: CreateUserPanelPr
       setError(err instanceof ApiError ? err.message : "Impossible de créer l'utilisateur.");
     } finally {
       setIsSubmitting(false);
-    }
-  }
-
-  async function handleCopyPassword() {
-    try {
-      await navigator.clipboard.writeText(password);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setError("Impossible de copier le mot de passe dans le presse-papiers.");
     }
   }
 
@@ -144,29 +126,12 @@ export function CreateUserPanel({ roles, onClose, onCreated }: CreateUserPanelPr
 
           <div>
             <FieldLabel>Mot de passe temporaire *</FieldLabel>
-            <div className="flex items-center gap-2">
-              <input
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="w-full rounded-md border border-gray-200 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-100"
-              />
-              <button
-                type="button"
-                title="Régénérer"
-                onClick={() => setPassword(generateTemporaryPassword())}
-                className="shrink-0 rounded-md border border-gray-200 p-2 text-gray-500 hover:bg-gray-50"
-              >
-                <Wand2 size={14} />
-              </button>
-              <button
-                type="button"
-                title="Copier"
-                onClick={handleCopyPassword}
-                className="shrink-0 rounded-md border border-gray-200 p-2 text-gray-500 hover:bg-gray-50"
-              >
-                {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-              </button>
-            </div>
+            <TemporaryPasswordField
+              value={password}
+              onChange={setPassword}
+              onRegenerate={() => setPassword(generateTemporaryPassword())}
+              onCopyError={() => setError('Impossible de copier le mot de passe dans le presse-papiers.')}
+            />
             <p className="mt-1.5 text-xs text-gray-400">
               Communiquez ce mot de passe à l&apos;utilisateur ; il pourra le modifier après connexion.
             </p>
