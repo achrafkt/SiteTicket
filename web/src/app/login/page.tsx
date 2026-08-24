@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Lock, Eye } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { getStoredUser, storeUser } from "@/lib/current-user";
 import { useTicketStore } from "@/store/ticket-store";
 import styles from "./login.module.css";
@@ -29,6 +29,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("admin@site-ticket.local");
   const [password, setPassword] = useState("Admin1234!");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,14 +132,21 @@ export default function LoginPage() {
               <Lock size={18} />
               <input
                 id="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Entrez votre mot de passe"
                 autoComplete="current-password"
                 required
               />
-              <Eye size={18} />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                className={styles.toggleVisibility}
+                title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
             <button
@@ -157,7 +165,7 @@ export default function LoginPage() {
             <span aria-hidden="true" className={styles.separator}>
               |
             </span>
-            <a href="mailto:support@site-ticket.local">Support</a>
+            <Link href="/support">Support</Link>
           </div>
         </div>
       </section>

@@ -208,6 +208,17 @@
   background: transparent;
 }
 
+.toggleVisibility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
 .signInButton {
   margin-top: 0.1rem;
   min-height: 42px;

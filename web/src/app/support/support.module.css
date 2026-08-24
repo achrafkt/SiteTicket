@@ -1,0 +1,94 @@
+.viewport {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: #DFDBE5;
+  background-image: url("data:image/svg+xml,%3Csvg width='42' height='44' viewBox='0 0 42 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cg id='Page-1' fill='none' fill-rule='evenodd'%3E%3Cg id='brick-wall' fill='%239C92AC' fill-opacity='0.4'%3E%3Cpath d='M0 0h42v44H0V0zm1 1h40v20H1V1zM0 23h20v20H0V23zm22 0h20v20H22V23z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.card {
+  width: min(440px, 100%);
+  background: #fdfdff;
+  border-radius: 1.1rem;
+  box-shadow: 0 24px 58px rgba(14, 31, 53, 0.14);
+  border: 1px solid #e6eaf2;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.brandBlock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.brandIcon {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: contain;
+}
+
+.brandText {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #0f1f3d;
+}
+
+.heading {
+  display: grid;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+.heading h1 {
+  font-size: clamp(1.3rem, 3vw, 1.6rem);
+  line-height: 1.1;
+  font-weight: 800;
+  color: #0e1e39;
+}
+
+.heading p {
+  color: #6f7a92;
+  font-size: 0.85rem;
+}
+
+.contactList {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.contactLink {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #d6ddec;
+  border-radius: 0.6rem;
+  color: #13233f;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.contactLink:hover {
+  border-color: #3b78ea;
+  background: rgba(59, 120, 234, 0.06);
+}
+
+.backLink {
+  margin-top: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  color: #1957dd;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
