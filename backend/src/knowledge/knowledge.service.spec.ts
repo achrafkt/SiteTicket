@@ -80,6 +80,47 @@ describe('KnowledgeService', () => {
     });
   });
 
+  describe('search()', () => {
+    function article(overrides: { title?: string; content?: string; category?: string } = {}) {
+      return {
+        title: overrides.title ?? 'Article',
+        content: overrides.content ?? 'Contenu générique',
+        visible_roles: [],
+        category: { name: overrides.category ?? 'Général' },
+      };
+    }
+
+    it('returns an empty array without querying anything for a blank query', async () => {
+      const result = await service.search('   ', managerActor);
+
+      expect(result).toEqual([]);
+      expect(prisma.knowledgeArticle.findMany).not.toHaveBeenCalled();
+    });
+
+    it('matches case-insensitively on title, content, or category name', async () => {
+      prisma.knowledgeArticle.findMany.mockResolvedValue([
+        article({ title: 'Procédure ÉCHAFAUDAGE' }),
+        article({ content: 'utiliser un échafaudage certifié' }),
+        article({ category: 'Échafaudage' }),
+        article({ title: 'Sans rapport' }),
+      ] as never);
+
+      const result = await service.search('échafaudage', managerActor);
+
+      expect(result).toHaveLength(3);
+    });
+
+    it('caps the result count at the requested limit', async () => {
+      prisma.knowledgeArticle.findMany.mockResolvedValue(
+        Array.from({ length: 15 }, (_, i) => article({ title: `Sécurité ${i}` })) as never,
+      );
+
+      const result = await service.search('sécurité', managerActor, 3);
+
+      expect(result).toHaveLength(3);
+    });
+  });
+
   describe('createArticle()', () => {
     function baseDto() {
       return {

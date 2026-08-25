@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { RefreshCw } from 'lucide-react';
 import { useTicketStore } from '@/store/ticket-store';
 import { ApiError } from '@/lib/api';
@@ -20,7 +21,9 @@ import { ArticleList } from '@/components/knowledge/ArticleList';
 import { CategorySidebar } from '@/components/knowledge/CategorySidebar';
 import type { KnowledgeArticle, KnowledgeCategory } from '@/types/knowledge';
 
-export default function KnowledgePage() {
+function KnowledgePageContent() {
+  const searchParams = useSearchParams();
+  const requestedArticleId = searchParams?.get('articleId') ?? null;
   const currentUser = useTicketStore((state) => state.currentUser);
   const canManage = canManageKnowledge(currentUser);
 
@@ -51,7 +54,9 @@ export default function KnowledgePage() {
       setCategories(categoriesData.map(mapKnowledgeCategory));
       setArticles(mappedArticles);
       setRoles(rolesData);
-      setActiveArticleId((current) => current ?? mappedArticles[0]?.id ?? null);
+      setActiveArticleId(
+        (current) => current ?? requestedArticleId ?? mappedArticles[0]?.id ?? null,
+      );
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Impossible de charger la base de connaissances.');
     } finally {
@@ -198,5 +203,13 @@ export default function KnowledgePage() {
         />
       ) : null}
     </div>
+  );
+}
+
+export default function KnowledgePage() {
+  return (
+    <Suspense fallback={null}>
+      <KnowledgePageContent />
+    </Suspense>
   );
 }

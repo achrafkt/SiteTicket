@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { RoleCode } from '@prisma/client';
@@ -31,6 +32,15 @@ export class ProjectsController {
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.projectsService.findAll(toActor(user));
+  }
+
+  @Get('search')
+  search(
+    @Query('q') query: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    if (!query?.trim()) return [];
+    return this.projectsService.search(query, toActor(user));
   }
 
   @Get(':id')

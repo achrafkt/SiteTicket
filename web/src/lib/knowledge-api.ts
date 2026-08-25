@@ -61,6 +61,10 @@ export function getKnowledgeArticle(id: string) {
   return apiFetch<ApiKnowledgeArticle>(`/knowledge/articles/${id}`);
 }
 
+export function searchKnowledgeArticles(query: string) {
+  return apiFetch<ApiKnowledgeArticle[]>(`/knowledge/articles/search?q=${encodeURIComponent(query)}`);
+}
+
 export function createKnowledgeArticle(payload: CreateKnowledgeArticlePayload) {
   return apiFetch<ApiKnowledgeArticle>('/knowledge/articles', {
     method: 'POST',

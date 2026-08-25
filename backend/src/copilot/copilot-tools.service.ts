@@ -272,28 +272,19 @@ export class CopilotToolsService {
     input: Record<string, unknown>,
     actor: CopilotActor,
   ) {
-    const query =
-      typeof input.query === 'string' ? input.query.trim().toLowerCase() : '';
-    if (!query) return [];
+    const query = typeof input.query === 'string' ? input.query : '';
+    if (!query.trim()) return [];
 
     const limit = Math.min(
       typeof input.limit === 'number' ? input.limit : MAX_KNOWLEDGE_RESULTS,
       MAX_KNOWLEDGE_RESULTS,
     );
-    const articles = await this.knowledgeService.findAllArticles(actor);
+    const articles = await this.knowledgeService.search(query, actor, limit);
 
-    return articles
-      .filter(
-        (article) =>
-          article.title.toLowerCase().includes(query) ||
-          article.content.toLowerCase().includes(query) ||
-          article.category.name.toLowerCase().includes(query),
-      )
-      .slice(0, limit)
-      .map((article) => ({
-        title: article.title,
-        category: article.category.name,
-        excerpt: article.content.slice(0, 300),
-      }));
+    return articles.map((article) => ({
+      title: article.title,
+      category: article.category.name,
+      excerpt: article.content.slice(0, 300),
+    }));
   }
 }

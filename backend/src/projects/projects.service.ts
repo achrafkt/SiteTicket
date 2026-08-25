@@ -55,6 +55,23 @@ export class ProjectsService {
     });
   }
 
+  async search(query: string, actor: ProjectHubActor, limit = 5) {
+    const filter = await this.access.visibleProjectIdsFilter(actor);
+
+    return this.prisma.project.findMany({
+      where: {
+        ...(filter ?? {}),
+        OR: [
+          { name: { contains: query, mode: 'insensitive' } },
+          { code: { contains: query, mode: 'insensitive' } },
+          { client_name: { contains: query, mode: 'insensitive' } },
+        ],
+      },
+      orderBy: [{ created_at: 'desc' }],
+      take: limit,
+    });
+  }
+
   async findOne(id: string, actor: ProjectHubActor) {
     await this.access.assertCanView(id, actor);
 

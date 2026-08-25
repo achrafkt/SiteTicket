@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { RoleCode } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -34,6 +35,15 @@ export class TicketsController {
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.ticketsService.findAll(toActor(user));
+  }
+
+  @Get('search')
+  search(
+    @Query('q') query: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    if (!query?.trim()) return [];
+    return this.ticketsService.search({ query, limit: 5 }, toActor(user));
   }
 
   @Get(':id')

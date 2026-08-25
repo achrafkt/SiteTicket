@@ -116,6 +116,14 @@ export type ApiProject = {
   code: string;
 };
 
+export type ApiTicketSearchResult = {
+  id: string;
+  ticket_number: string;
+  title: string;
+  project: { id: string; name: string };
+  status: { code: string; name: string };
+};
+
 export type UpdateTicketPayload = Partial<{
   title: string;
   description: string;
@@ -168,6 +176,14 @@ export function createTicket(payload: CreateTicketPayload) {
 
 export function getProjects() {
   return apiFetch<ApiProject[]>('/projects');
+}
+
+export function searchTickets(query: string) {
+  return apiFetch<ApiTicketSearchResult[]>(`/tickets/search?q=${encodeURIComponent(query)}`);
+}
+
+export function searchProjects(query: string) {
+  return apiFetch<ApiProject[]>(`/projects/search?q=${encodeURIComponent(query)}`);
 }
 
 export const ALLOWED_ATTACHMENT_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];

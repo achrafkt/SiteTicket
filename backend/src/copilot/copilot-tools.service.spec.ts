@@ -33,6 +33,7 @@ describe('CopilotToolsService', () => {
     } as unknown as jest.Mocked<AnalyticsService>;
     knowledgeService = {
       findAllArticles: jest.fn(),
+      search: jest.fn(),
     } as unknown as jest.Mocked<KnowledgeService>;
     access = { canSeeBudget: jest.fn() } as unknown as jest.Mocked<ProjectHubAccessService>;
 
@@ -256,50 +257,39 @@ describe('CopilotToolsService', () => {
       );
 
       expect(result).toEqual([]);
-      expect(knowledgeService.findAllArticles).not.toHaveBeenCalled();
+      expect(knowledgeService.search).not.toHaveBeenCalled();
     });
 
-    it('matches case-insensitively on title, content, or category name', async () => {
-      knowledgeService.findAllArticles.mockResolvedValue([
-        article({ title: 'Procédure ÉCHAFAUDAGE' }),
-        article({ content: 'utiliser un échafaudage certifié' }),
-        article({ category: 'Échafaudage' }),
-        article({ title: 'Sans rapport' }),
-      ] as never);
+    it('delegates filtering/scoping to KnowledgeService.search, capping the limit at 10', async () => {
+      knowledgeService.search.mockResolvedValue([]);
 
-      const result = (await service.execute(
+      await service.execute(
         'search_knowledge_base',
-        { query: 'échafaudage' },
+        { query: 'échafaudage', limit: 100 },
         actor,
-      )) as unknown[];
-
-      expect(result).toHaveLength(3);
-    });
-
-    it('caps the result count at the requested limit, itself capped at 10', async () => {
-      knowledgeService.findAllArticles.mockResolvedValue(
-        Array.from({ length: 15 }, (_, i) =>
-          article({ title: `Sécurité ${i}` }),
-        ) as never,
+      );
+      await service.execute(
+        'search_knowledge_base',
+        { query: 'échafaudage', limit: 3 },
+        actor,
       );
 
-      const uncapped = (await service.execute(
-        'search_knowledge_base',
-        { query: 'sécurité', limit: 100 },
+      expect(knowledgeService.search).toHaveBeenNthCalledWith(
+        1,
+        'échafaudage',
         actor,
-      )) as unknown[];
-      const capped = (await service.execute(
-        'search_knowledge_base',
-        { query: 'sécurité', limit: 3 },
+        10,
+      );
+      expect(knowledgeService.search).toHaveBeenNthCalledWith(
+        2,
+        'échafaudage',
         actor,
-      )) as unknown[];
-
-      expect(uncapped).toHaveLength(10);
-      expect(capped).toHaveLength(3);
+        3,
+      );
     });
 
     it('returns a title/category/excerpt summary with content truncated to 300 characters', async () => {
-      knowledgeService.findAllArticles.mockResolvedValue([
+      knowledgeService.search.mockResolvedValue([
         article({ content: 'x'.repeat(500) }),
       ] as never);
 

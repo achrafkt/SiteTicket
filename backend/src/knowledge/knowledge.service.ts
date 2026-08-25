@@ -73,6 +73,22 @@ export class KnowledgeService {
     );
   }
 
+  async search(query: string, actor: KnowledgeActor, limit = 5) {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return [];
+
+    const articles = await this.findAllArticles(actor);
+
+    return articles
+      .filter(
+        (article) =>
+          article.title.toLowerCase().includes(normalized) ||
+          article.content.toLowerCase().includes(normalized) ||
+          article.category.name.toLowerCase().includes(normalized),
+      )
+      .slice(0, limit);
+  }
+
   async findOneArticle(id: string, actor: KnowledgeActor) {
     const article = await this.prisma.knowledgeArticle.findUnique({
       where: { id },

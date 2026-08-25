@@ -41,6 +41,7 @@ export interface TicketSearchFilters {
   priority?: TicketPriority;
   isBlocking?: boolean;
   assignedToUserId?: string;
+  query?: string;
   limit?: number;
 }
 
@@ -272,6 +273,22 @@ export class TicketsService {
         : {}),
       ...(filters.assignedToUserId
         ? { assigned_to: filters.assignedToUserId }
+        : {}),
+      ...(filters.query
+        ? {
+            OR: [
+              { title: { contains: filters.query, mode: 'insensitive' } },
+              {
+                ticket_number: {
+                  contains: filters.query,
+                  mode: 'insensitive',
+                },
+              },
+              {
+                description: { contains: filters.query, mode: 'insensitive' },
+              },
+            ],
+          }
         : {}),
     };
 

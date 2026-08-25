@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseFilters,
   UseGuards,
@@ -45,6 +46,14 @@ export class KnowledgeController {
   @Get('articles')
   findAllArticles(@CurrentUser() user: AuthenticatedUser) {
     return this.knowledgeService.findAllArticles(toActor(user));
+  }
+
+  @Get('articles/search')
+  searchArticles(
+    @Query('q') query: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.knowledgeService.search(query ?? '', toActor(user));
   }
 
   @Get('articles/:id')
