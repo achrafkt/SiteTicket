@@ -7,10 +7,12 @@ import {
   ProjectHubActor,
 } from './project-hub-access.service';
 import { ProjectHubService } from './project-hub.service';
+import { GeocodingService } from './geocoding.service';
 
 describe('ProjectHubService', () => {
   let prisma: DeepMockProxy<PrismaClient>;
   let access: jest.Mocked<ProjectHubAccessService>;
+  let geocoding: jest.Mocked<GeocodingService>;
   let service: ProjectHubService;
 
   const projectId = 'chantier-1';
@@ -28,7 +30,15 @@ describe('ProjectHubService', () => {
       visibleProjectIdsFilter: jest.fn(),
     } as unknown as jest.Mocked<ProjectHubAccessService>;
 
-    service = new ProjectHubService(prisma as unknown as PrismaService, access);
+    geocoding = {
+      geocodeAddress: jest.fn().mockResolvedValue(null),
+    } as unknown as jest.Mocked<GeocodingService>;
+
+    service = new ProjectHubService(
+      prisma as unknown as PrismaService,
+      access,
+      geocoding,
+    );
   });
 
   describe('findAll()', () => {

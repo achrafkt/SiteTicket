@@ -136,6 +136,8 @@ function apiProject(overrides: Partial<ApiProjectHub> = {}): ApiProjectHub {
     name: 'Résidence Les Terrasses',
     code: 'RLT-AB12',
     address: '12 rue des Lilas',
+    lat: null,
+    lng: null,
     client_name: 'Ville de Casablanca',
     description: 'Construction de 40 logements',
     status: 'actif',

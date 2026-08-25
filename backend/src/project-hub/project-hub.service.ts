@@ -14,6 +14,7 @@ import {
   ProjectHubAccessService,
   ProjectHubActor,
 } from './project-hub-access.service';
+import { GeocodingService } from './geocoding.service';
 import { CreateProjectHubDto } from './dto/create-project-hub.dto';
 import { UpdateProjectHubDto } from './dto/update-project-hub.dto';
 import { UpdateProjectProgressDto } from './dto/update-project-progress.dto';
@@ -69,6 +70,7 @@ export class ProjectHubService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: ProjectHubAccessService,
+    private readonly geocoding: GeocodingService,
   ) {}
 
   async findAll(actor: ProjectHubActor) {
@@ -118,11 +120,17 @@ export class ProjectHubService {
     this.access.assertCanManageInfo(actor);
     await this.ensureCodeIsFree(dto.code);
 
+    const coordinates = dto.address
+      ? await this.geocoding.geocodeAddress(dto.address)
+      : null;
+
     const project = await this.prisma.project.create({
       data: {
         name: dto.name,
         code: dto.code,
         address: dto.address,
+        lat: coordinates?.lat,
+        lng: coordinates?.lng,
         client_name: dto.clientName,
         description: dto.description,
         status: dto.status,
@@ -163,12 +171,21 @@ export class ProjectHubService {
       await this.ensureCodeIsFree(dto.code, id);
     }
 
+    const addressChanged =
+      dto.address !== undefined && dto.address !== before.address;
+    const coordinates = addressChanged
+      ? await this.geocoding.geocodeAddress(dto.address!)
+      : null;
+
     const project = await this.prisma.project.update({
       where: { id },
       data: {
         name: dto.name,
         code: dto.code,
         address: dto.address,
+        ...(addressChanged
+          ? { lat: coordinates?.lat ?? null, lng: coordinates?.lng ?? null }
+          : {}),
         client_name: dto.clientName,
         description: dto.description,
         status: dto.status,

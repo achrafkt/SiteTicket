@@ -70,6 +70,8 @@ export function mapProjectHub(project: ApiProjectHub): ProjectHub {
     name: project.name,
     code: project.code,
     address: project.address,
+    lat: project.lat,
+    lng: project.lng,
     clientName: project.client_name,
     description: project.description,
     status: project.status,

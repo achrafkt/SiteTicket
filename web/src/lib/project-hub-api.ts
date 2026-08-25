@@ -55,6 +55,8 @@ export type ApiProjectHub = {
   name: string;
   code: string;
   address: string | null;
+  lat: number | null;
+  lng: number | null;
   client_name: string | null;
   description: string | null;
   status: ProjectStatusCode;

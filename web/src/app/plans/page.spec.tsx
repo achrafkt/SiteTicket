@@ -116,6 +116,8 @@ function apiProject(overrides: Partial<ApiProjectHub> = {}): ApiProjectHub {
     name: 'Chantier Nord',
     code: 'CN',
     address: null,
+    lat: null,
+    lng: null,
     client_name: null,
     description: null,
     status: 'actif',

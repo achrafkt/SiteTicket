@@ -124,6 +124,8 @@ model Project {
   name             String
   code             String          @unique
   address          String?
+  lat              Float?
+  lng              Float?
   client_name      String?
   description      String?
   status           ProjectStatus   @default(preparation)

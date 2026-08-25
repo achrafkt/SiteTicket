@@ -20,6 +20,7 @@ import { ProjectTasksPanel } from '@/components/projects/ProjectTasksPanel';
 import { ProjectBudgetPanel } from '@/components/projects/ProjectBudgetPanel';
 import { ProjectActivityLog } from '@/components/projects/ProjectActivityLog';
 import { ProjectHubFormPanel } from '@/components/projects/ProjectHubFormPanel';
+import { WeatherWidget } from '@/components/projects/WeatherWidget';
 import type { ProjectHub } from '@/types/project-hub';
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
@@ -125,6 +126,8 @@ export default function ProjectHubDetailPage() {
           onUpdated={(updated) => setProject({ ...updated, tasks: project.tasks, expenses: project.expenses })}
         />
       </SectionCard>
+
+      <WeatherWidget lat={project.lat} lng={project.lng} />
 
       <SectionCard title="Informations">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

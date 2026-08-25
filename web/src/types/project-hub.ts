@@ -56,6 +56,8 @@ export type ProjectHub = {
   name: string;
   code: string;
   address: string | null;
+  lat: number | null;
+  lng: number | null;
   clientName: string | null;
   description: string | null;
   status: ProjectStatusCode;
