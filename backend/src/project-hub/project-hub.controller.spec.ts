@@ -1,13 +1,16 @@
 import { RoleCode } from '@prisma/client';
+import type { Response } from 'express';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { ProjectHubController } from './project-hub.controller';
 import { ProjectHubService } from './project-hub.service';
+import { ProjectHubReportService } from './project-hub-report.service';
 
 // Thin delegation layer: every handler forwards to ProjectHubService with a
 // ProjectHubActor built from the authenticated user. These tests verify the
 // wiring, not any business/permission logic (covered elsewhere).
 describe('ProjectHubController', () => {
   let service: jest.Mocked<ProjectHubService>;
+  let reportService: jest.Mocked<ProjectHubReportService>;
   let controller: ProjectHubController;
 
   const user: AuthenticatedUser = {
@@ -34,7 +37,11 @@ describe('ProjectHubController', () => {
       removeExpense: jest.fn(),
     } as unknown as jest.Mocked<ProjectHubService>;
 
-    controller = new ProjectHubController(service);
+    reportService = {
+      buildReport: jest.fn(),
+    } as unknown as jest.Mocked<ProjectHubReportService>;
+
+    controller = new ProjectHubController(service, reportService);
   });
 
   it('findAll delegates to the service with the built actor', async () => {
@@ -98,10 +105,7 @@ describe('ProjectHubController', () => {
 
     const result = await controller.listTasks('project-1', user);
 
-    expect(service.listTasks).toHaveBeenCalledWith(
-      'project-1',
-      expectedActor,
-    );
+    expect(service.listTasks).toHaveBeenCalledWith('project-1', expectedActor);
     expect(result).toEqual(['task']);
   });
 
@@ -150,6 +154,28 @@ describe('ProjectHubController', () => {
       expectedActor,
     );
     expect(result).toBeUndefined();
+  });
+
+  it('getReport delegates with project id, actor and email, and sets PDF headers', async () => {
+    const stream = { pipe: jest.fn() } as never;
+    reportService.buildReport.mockResolvedValue({
+      stream,
+      filename: 'rapport-CH-001.pdf',
+    });
+    const res = { set: jest.fn() } as unknown as jest.Mocked<Response>;
+
+    const result = await controller.getReport('project-1', user, res);
+
+    expect(reportService.buildReport).toHaveBeenCalledWith(
+      'project-1',
+      expectedActor,
+      user.email,
+    );
+    expect(res.set).toHaveBeenCalledWith({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'attachment; filename="rapport-CH-001.pdf"',
+    });
+    expect(result.getStream()).toBe(stream);
   });
 
   it('getActivityLog delegates with project id and actor', async () => {

@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { apiFetch, apiFetchBlob } from './api';
 import type { ProjectStatusCode } from './admin-api';
 
 export type ApiProjectHubUserSummary = {
@@ -175,4 +175,8 @@ export function deleteProjectExpense(projectId: string, expenseId: string) {
 
 export function getProjectActivityLog(projectId: string) {
   return apiFetch<ApiProjectActivityEntry[]>(`/project-hub/${projectId}/activity`);
+}
+
+export function downloadProjectReport(projectId: string) {
+  return apiFetchBlob(`/project-hub/${projectId}/report`);
 }

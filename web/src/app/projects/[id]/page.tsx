@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Pencil, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Download, Pencil, RefreshCw } from 'lucide-react';
 import { useTicketStore } from '@/store/ticket-store';
 import { ApiError } from '@/lib/api';
-import { getProjectHub } from '@/lib/project-hub-api';
+import { downloadProjectReport, getProjectHub } from '@/lib/project-hub-api';
 import { mapProjectHub } from '@/lib/project-hub-mapper';
 import { formatProjectDate, getProjectDelayDays } from '@/lib/project-hub-format';
 import {
@@ -46,6 +46,31 @@ export default function ProjectHubDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isEditPanelOpen, setEditPanelOpen] = useState(false);
+  const [isDownloadingReport, setIsDownloadingReport] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+
+  async function handleDownloadReport() {
+    if (!project) return;
+    setIsDownloadingReport(true);
+    setReportError(null);
+    try {
+      const { blob, filename } = await downloadProjectReport(project.id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename ?? `rapport-${project.code}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setReportError(
+        err instanceof ApiError ? err.message : 'Impossible de générer le rapport.',
+      );
+    } finally {
+      setIsDownloadingReport(false);
+    }
+  }
 
   async function load() {
     setIsLoading(true);
@@ -108,16 +133,33 @@ export default function ProjectHubDetailPage() {
           <p className="mt-1 text-xs text-gray-400">{project.code}</p>
           {project.address ? <p className="mt-2 text-sm text-gray-600">{project.address}</p> : null}
         </div>
-        {canEditInfo ? (
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => setEditPanelOpen(true)}
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+            onClick={handleDownloadReport}
+            disabled={isDownloadingReport}
+            className="flex items-center gap-1.5 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
           >
-            <Pencil size={13} /> Modifier
+            {isDownloadingReport ? (
+              <RefreshCw size={13} className="animate-spin" />
+            ) : (
+              <Download size={13} />
+            )}
+            Télécharger le rapport
           </button>
-        ) : null}
+          {canEditInfo ? (
+            <button
+              type="button"
+              onClick={() => setEditPanelOpen(true)}
+              className="flex items-center gap-1.5 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+            >
+              <Pencil size={13} /> Modifier
+            </button>
+          ) : null}
+        </div>
       </header>
+
+      {reportError ? <p className="text-xs text-red-600">{reportError}</p> : null}
 
       <SectionCard title="Avancement">
         <ProjectProgressControl

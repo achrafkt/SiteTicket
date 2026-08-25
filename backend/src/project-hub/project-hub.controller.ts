@@ -7,7 +7,10 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { RoleCode } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator';
@@ -19,6 +22,7 @@ import { UpdateProjectProgressDto } from './dto/update-project-progress.dto';
 import { UpdateProjectTaskDto } from './dto/update-project-task.dto';
 import { ProjectHubActor } from './project-hub-access.service';
 import { ProjectHubService } from './project-hub.service';
+import { ProjectHubReportService } from './project-hub-report.service';
 
 function toActor(user: AuthenticatedUser): ProjectHubActor {
   return { id: user.sub, role: user.role as RoleCode };
@@ -26,7 +30,10 @@ function toActor(user: AuthenticatedUser): ProjectHubActor {
 
 @Controller('project-hub')
 export class ProjectHubController {
-  constructor(private readonly projectHubService: ProjectHubService) {}
+  constructor(
+    private readonly projectHubService: ProjectHubService,
+    private readonly projectHubReportService: ProjectHubReportService,
+  ) {}
 
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser) {
@@ -101,6 +108,26 @@ export class ProjectHubController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.projectHubService.removeTask(id, taskId, toActor(user));
+  }
+
+  @Get(':id/report')
+  async getReport(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { stream, filename } = await this.projectHubReportService.buildReport(
+      id,
+      toActor(user),
+      user.email,
+    );
+
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+    });
+
+    return new StreamableFile(stream);
   }
 
   @Get(':id/activity')

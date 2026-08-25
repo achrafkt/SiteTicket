@@ -58,3 +58,27 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 
   return payload as T;
 }
+
+export async function apiFetchBlob(
+  path: string,
+): Promise<{ blob: Blob; filename: string | null }> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (response.status === 401) {
+    handleUnauthorized();
+    throw new ApiError('Session expirée, merci de vous reconnecter.', 401);
+  }
+
+  if (!response.ok) {
+    throw new ApiError('Une erreur est survenue.', response.status);
+  }
+
+  const disposition = response.headers.get('content-disposition');
+  const filenameMatch = disposition ? /filename="?([^"]+)"?/.exec(disposition) : null;
+
+  return { blob: await response.blob(), filename: filenameMatch?.[1] ?? null };
+}
