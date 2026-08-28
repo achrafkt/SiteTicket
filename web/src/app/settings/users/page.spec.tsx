@@ -294,6 +294,28 @@ describe('UsersSettingsPage — creating a user', () => {
     expect(await screen.findByText('Carla Petit')).toBeInTheDocument();
     expect(screen.queryByText('Nouvel utilisateur', { selector: 'h2' })).not.toBeInTheDocument();
   });
+
+  it('regenerates the temporary password and reports a clipboard failure', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    });
+    render(<UsersSettingsPage />);
+    await screen.findByText('Alice Martin');
+
+    await user.click(screen.getByRole('button', { name: 'Nouvel utilisateur' }));
+    const passwordInput = screen.getByTitle('Copier').closest('div')!.querySelector('input')!;
+    const initialPassword = passwordInput.value;
+
+    await user.click(screen.getByTitle('Régénérer'));
+    expect(passwordInput.value).not.toBe(initialPassword);
+
+    await user.click(screen.getByTitle('Copier'));
+    expect(
+      await screen.findByText('Impossible de copier le mot de passe dans le presse-papiers.'),
+    ).toBeInTheDocument();
+  });
 });
 
 describe('UsersSettingsPage — resetting a password', () => {
@@ -332,5 +354,27 @@ describe('UsersSettingsPage — resetting a password', () => {
     await user.click(screen.getByRole('button', { name: 'Réinitialiser' }));
 
     expect(await screen.findByText('Action impossible.')).toBeInTheDocument();
+  });
+
+  it('regenerates the temporary password and reports a clipboard failure', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    });
+    render(<UsersSettingsPage />);
+    await screen.findByText('Alice Martin');
+
+    await user.click(document.querySelector('svg.lucide-key-round')!.closest('button')!);
+    const passwordInput = screen.getByTitle('Copier').closest('div')!.querySelector('input')!;
+    const initialPassword = passwordInput.value;
+
+    await user.click(screen.getByTitle('Régénérer'));
+    expect(passwordInput.value).not.toBe(initialPassword);
+
+    await user.click(screen.getByTitle('Copier'));
+    expect(
+      await screen.findByText('Impossible de copier le mot de passe dans le presse-papiers.'),
+    ).toBeInTheDocument();
   });
 });

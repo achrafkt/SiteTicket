@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api';
 import { useTicketStore } from '@/store/ticket-store';
 import { makePerson } from '@/test-utils/fixtures';
 import type { ApiProjectHub } from '@/lib/project-hub-api';
-import { getProjectHub } from '@/lib/project-hub-api';
+import { downloadProjectReport, getProjectHub } from '@/lib/project-hub-api';
 import type { ProjectHub, ProjectHubExpense, ProjectHubTask } from '@/types/project-hub';
 import ProjectHubDetailPage from './page';
 
@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({
 // getProjectDelayDays are left real since they're pure data transforms.
 vi.mock('@/lib/project-hub-api', () => ({
   getProjectHub: vi.fn(),
+  downloadProjectReport: vi.fn(),
 }));
 
 // ProjectStatusBadge, ProjectProgressControl, ProjectTasksPanel,
@@ -129,6 +130,7 @@ vi.mock('@/components/projects/ProjectHubFormPanel', () => ({
 }));
 
 const mockedGetProjectHub = vi.mocked(getProjectHub);
+const mockedDownloadProjectReport = vi.mocked(downloadProjectReport);
 
 function apiProject(overrides: Partial<ApiProjectHub> = {}): ApiProjectHub {
   return {
@@ -169,6 +171,10 @@ beforeEach(() => {
   paramsId = 'project-1';
   pushMock.mockReset();
   mockedGetProjectHub.mockReset().mockResolvedValue(apiProject());
+  mockedDownloadProjectReport.mockReset().mockResolvedValue({
+    blob: new Blob(['pdf-bytes']),
+    filename: 'rapport-RLT-AB12.pdf',
+  });
   setupStore();
 });
 
@@ -401,5 +407,37 @@ describe('ProjectHubDetailPage — reload on id change', () => {
     rerender(<ProjectHubDetailPage />);
 
     await waitFor(() => expect(mockedGetProjectHub).toHaveBeenCalledWith('project-2'));
+  });
+});
+
+describe('ProjectHubDetailPage — downloading the PDF report', () => {
+  beforeEach(() => {
+    // Avoid noisy jsdom "not implemented" errors from the object URL APIs
+    // used by the download link (mirrors profile/page.spec.tsx).
+    URL.createObjectURL = vi.fn(() => 'blob:report-url');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('downloads the report and revokes the object URL', async () => {
+    const user = userEvent.setup();
+    render(<ProjectHubDetailPage />);
+    await screen.findByText('Résidence Les Terrasses');
+
+    await user.click(screen.getByRole('button', { name: /Télécharger le rapport/ }));
+
+    await waitFor(() => expect(mockedDownloadProjectReport).toHaveBeenCalledWith('project-1'));
+    expect(URL.createObjectURL).toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:report-url');
+  });
+
+  it('shows an error message when the download fails', async () => {
+    const user = userEvent.setup();
+    mockedDownloadProjectReport.mockRejectedValue(new ApiError('Rapport indisponible.', 500));
+    render(<ProjectHubDetailPage />);
+    await screen.findByText('Résidence Les Terrasses');
+
+    await user.click(screen.getByRole('button', { name: /Télécharger le rapport/ }));
+
+    expect(await screen.findByText('Rapport indisponible.')).toBeInTheDocument();
   });
 });
