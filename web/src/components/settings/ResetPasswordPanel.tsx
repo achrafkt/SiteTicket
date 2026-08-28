@@ -36,11 +36,23 @@ export function ResetPasswordPanel({ user, onClose }: ResetPasswordPanelProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
-      <section
-        className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label="Fermer"
+      className="fixed inset-0 z-40 flex justify-end bg-slate-900/30"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      <section className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
         <header className="flex items-start justify-between border-b border-gray-100 px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Réinitialiser le mot de passe</h2>
