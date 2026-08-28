@@ -295,4 +295,79 @@ describe('TicketsPermissionsService', () => {
       expect(allowed).toBe(false);
     });
   });
+
+  describe('canCreateTicket() / canCommentOnTicket() / canViewInternalComments()', () => {
+    it('observateur cannot create tickets but can comment without seeing internal comments', () => {
+      expect(service.canCreateTicket(RoleCode.observateur)).toBe(false);
+      expect(service.canCommentOnTicket(RoleCode.observateur)).toBe(true);
+      expect(service.canViewInternalComments(RoleCode.observateur)).toBe(false);
+    });
+
+    it('admin can create tickets, comment, and view internal comments', () => {
+      expect(service.canCreateTicket(RoleCode.admin)).toBe(true);
+      expect(service.canCommentOnTicket(RoleCode.admin)).toBe(true);
+      expect(service.canViewInternalComments(RoleCode.admin)).toBe(true);
+    });
+  });
+
+  describe('canDeleteAttachment()', () => {
+    it('admin ("all" scope) can delete any attachment', () => {
+      const allowed = service.canDeleteAttachment(RoleCode.admin, userId, {
+        uploaded_by: 'someone-else',
+      });
+
+      expect(allowed).toBe(true);
+    });
+
+    it('sous_traitant ("none" scope) can never delete an attachment, even their own', () => {
+      const allowed = service.canDeleteAttachment(RoleCode.sous_traitant, userId, {
+        uploaded_by: userId,
+      });
+
+      expect(allowed).toBe(false);
+    });
+
+    it('a scoped role can delete only the attachment they uploaded themselves', () => {
+      expect(
+        service.canDeleteAttachment(RoleCode.moa, userId, { uploaded_by: userId }),
+      ).toBe(true);
+      expect(
+        service.canDeleteAttachment(RoleCode.moa, userId, { uploaded_by: 'another-user' }),
+      ).toBe(false);
+    });
+  });
+
+  describe('canEditComment() / canDeleteComment()', () => {
+    it('the author can edit their own comment within the 15-minute window', () => {
+      const comment = { user_id: userId, created_at: new Date(Date.now() - 60_000) };
+
+      expect(service.canEditComment(userId, comment)).toBe(true);
+    });
+
+    it('the author cannot edit their own comment past the 15-minute window', () => {
+      const comment = { user_id: userId, created_at: new Date(Date.now() - 16 * 60_000) };
+
+      expect(service.canEditComment(userId, comment)).toBe(false);
+    });
+
+    it('a non-author can never edit a comment', () => {
+      const comment = { user_id: 'another-user', created_at: new Date() };
+
+      expect(service.canEditComment(userId, comment)).toBe(false);
+    });
+
+    it('admin can delete any comment even outside the edit window ("all" delete scope)', () => {
+      const comment = { user_id: 'another-user', created_at: new Date(Date.now() - 60 * 60_000) };
+
+      expect(service.canDeleteComment(RoleCode.admin, userId, comment)).toBe(true);
+    });
+
+    it('a non-admin role falls back to the same author + time-window rule as editing', () => {
+      const ownRecentComment = { user_id: userId, created_at: new Date() };
+      const foreignComment = { user_id: 'another-user', created_at: new Date() };
+
+      expect(service.canDeleteComment(RoleCode.moa, userId, ownRecentComment)).toBe(true);
+      expect(service.canDeleteComment(RoleCode.moa, userId, foreignComment)).toBe(false);
+    });
+  });
 });

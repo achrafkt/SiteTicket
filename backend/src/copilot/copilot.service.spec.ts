@@ -7,12 +7,13 @@ import { CopilotConversationsService } from './copilot-conversations.service';
 import { CopilotActor, CopilotToolsService } from './copilot-tools.service';
 import { CopilotService } from './copilot.service';
 
-// getClient() only needs GoogleGenAI to be constructible — its actual
-// generateContentStream API is exercised by streamReply(), which stays
-// out of scope here (see the comment above).
+// getClient() only needs GoogleGenAI to be constructible; streamReply()'s
+// tests below additionally drive models.generateContentStream directly.
 const googleGenAICtor = jest.fn();
+const generateContentStreamMock = jest.fn();
 jest.mock('@google/genai', () => ({
   GoogleGenAI: class {
+    models = { generateContentStream: generateContentStreamMock };
     constructor(...args: unknown[]) {
       googleGenAICtor(...args);
     }
@@ -26,13 +27,9 @@ jest.mock('../common/sanitize-comment-html', () => ({
   sanitizeCommentHtml: jest.fn((text: string) => text),
 }));
 
-// streamReply() (the SSE + Gemini tool-calling loop) is intentionally not
-// covered here — it needs a mocked Express Response and a mocked Gemini
-// async-iterator stream, which is a lot of scaffolding for a thin
-// orchestration method whose real logic (tool dispatch, error mapping) is
-// already covered in copilot-tools.service.spec.ts and toToolErrorMessage's
-// callers. checkAndConsumeQuota() is self-contained business logic and is
-// fully covered below.
+// checkAndConsumeQuota() is self-contained business logic, fully covered
+// below. The SSE + Gemini tool-calling loop itself is covered further down
+// in the streamReply() describe block.
 describe('CopilotService.checkAndConsumeQuota()', () => {
   let prisma: DeepMockProxy<PrismaClient>;
   let service: CopilotService;
@@ -253,5 +250,154 @@ describe('CopilotService.runTool()', () => {
     expect((part as any).functionResponse.response).toEqual({
       error: 'Une erreur est survenue lors de l\'exécution de cet outil.',
     });
+  });
+});
+
+describe('CopilotService.streamReply()', () => {
+  let prisma: DeepMockProxy<PrismaClient>;
+  let tools: jest.Mocked<CopilotToolsService>;
+  let conversations: jest.Mocked<CopilotConversationsService>;
+  let service: CopilotService;
+  let res: { setHeader: jest.Mock; write: jest.Mock; end: jest.Mock };
+
+  const actor: CopilotActor = { id: 'user-1', role: 'qse' as never };
+
+  function asyncStreamOf(chunks: unknown[]) {
+    return {
+      [Symbol.asyncIterator]: async function* () {
+        for (const chunk of chunks) yield chunk;
+      },
+    };
+  }
+
+  beforeEach(() => {
+    prisma = mockDeep<PrismaClient>();
+    const config = {
+      get: jest.fn((key: string) => {
+        if (key === 'GEMINI_API_KEY') return 'gemini-key';
+        if (key === 'COPILOT_DAILY_MESSAGE_LIMIT') return '30';
+        return undefined;
+      }),
+    } as never;
+    tools = {
+      execute: jest.fn(),
+      definitions: [],
+    } as unknown as jest.Mocked<CopilotToolsService>;
+    conversations = {
+      getOwned: jest.fn(),
+      create: jest.fn(),
+      appendMessage: jest.fn(),
+    } as unknown as jest.Mocked<CopilotConversationsService>;
+    res = { setHeader: jest.fn(), write: jest.fn(), end: jest.fn() };
+
+    service = new CopilotService(config, prisma as unknown as PrismaService, tools, conversations);
+    generateContentStreamMock.mockReset();
+  });
+
+  it('creates a new conversation, streams the reply, and saves the assistant message', async () => {
+    conversations.create.mockResolvedValue({ id: 'conv-1' } as never);
+    generateContentStreamMock.mockResolvedValue(
+      asyncStreamOf([
+        { text: 'Bonjour', candidates: [{ content: { parts: [{ text: 'Bonjour' }] } }] },
+      ]),
+    );
+
+    await service.streamReply(actor, 'Salut', undefined, res as never);
+
+    expect(conversations.create).toHaveBeenCalledWith('user-1', 'Salut');
+    expect(conversations.appendMessage).toHaveBeenCalledWith('conv-1', 'user', 'Salut');
+    expect(conversations.appendMessage).toHaveBeenCalledWith('conv-1', 'assistant', 'Bonjour');
+    expect(res.write).toHaveBeenCalledWith(
+      expect.stringContaining('event: conversation'),
+    );
+    expect(res.write).toHaveBeenCalledWith(expect.stringContaining('event: done'));
+    expect(res.end).toHaveBeenCalledTimes(1);
+  });
+
+  it('resumes an existing conversation and maps prior roles for Gemini history', async () => {
+    conversations.getOwned.mockResolvedValue({
+      id: 'conv-2',
+      messages: [
+        { role: 'user', content: 'Salut' },
+        { role: 'assistant', content: 'Bonjour !' },
+      ],
+    } as never);
+    generateContentStreamMock.mockResolvedValue(asyncStreamOf([{ text: 'Oui' }]));
+
+    await service.streamReply(actor, 'Une autre question', 'conv-2', res as never);
+
+    expect(conversations.getOwned).toHaveBeenCalledWith('conv-2', 'user-1');
+    expect(conversations.create).not.toHaveBeenCalled();
+    const call = generateContentStreamMock.mock.calls[0][0] as { contents: unknown[] };
+    expect(call.contents[0]).toEqual({ role: 'user', parts: [{ text: 'Salut' }] });
+    expect(call.contents[1]).toEqual({ role: 'model', parts: [{ text: 'Bonjour !' }] });
+  });
+
+  it('runs a requested tool then finishes once the model replies with text', async () => {
+    conversations.create.mockResolvedValue({ id: 'conv-1' } as never);
+    tools.execute.mockResolvedValue({ tickets: [] });
+    generateContentStreamMock
+      .mockResolvedValueOnce(
+        asyncStreamOf([
+          {
+            candidates: [
+              {
+                content: {
+                  parts: [{ functionCall: { name: 'search_tickets', id: 'call-1', args: {} } }],
+                },
+              },
+            ],
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(asyncStreamOf([{ text: 'Voici les tickets.' }]));
+
+    await service.streamReply(actor, 'Cherche mes tickets', undefined, res as never);
+
+    expect(tools.execute).toHaveBeenCalledWith('search_tickets', {}, actor);
+    expect(generateContentStreamMock).toHaveBeenCalledTimes(2);
+    expect(conversations.appendMessage).toHaveBeenCalledWith(
+      'conv-1',
+      'assistant',
+      'Voici les tickets.',
+    );
+  });
+
+  it('sends an error event once the tool-calling loop exceeds the iteration cap', async () => {
+    conversations.create.mockResolvedValue({ id: 'conv-1' } as never);
+    tools.execute.mockResolvedValue('ok');
+    generateContentStreamMock.mockResolvedValue(
+      asyncStreamOf([
+        {
+          candidates: [
+            {
+              content: {
+                parts: [{ functionCall: { name: 'search_tickets', id: 'call-1', args: {} } }],
+              },
+            },
+          ],
+        },
+      ]),
+    );
+
+    await service.streamReply(actor, 'Question sans fin', undefined, res as never);
+
+    expect(generateContentStreamMock).toHaveBeenCalledTimes(6);
+    expect(res.write).toHaveBeenCalledWith(
+      expect.stringContaining("trop d'étapes"),
+    );
+    expect(res.end).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a generic error event and ends the response when the model call fails', async () => {
+    conversations.create.mockResolvedValue({ id: 'conv-1' } as never);
+    generateContentStreamMock.mockRejectedValue(new Error('network down'));
+
+    await service.streamReply(actor, 'Salut', undefined, res as never);
+
+    expect(res.write).toHaveBeenCalledWith(
+      expect.stringContaining('Le copilote a rencontré une erreur'),
+    );
+    expect(res.end).toHaveBeenCalledTimes(1);
   });
 });
