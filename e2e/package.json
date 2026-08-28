@@ -1,0 +1,14 @@
+{
+  "name": "e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright end-to-end tests driving the real SiteTicket frontend + backend against the isolated test Postgres (docker-compose.test.yml).",
+  "scripts": {
+    "test:e2e": "node scripts/ensure-test-db.js && playwright test",
+    "test:e2e:ui": "node scripts/ensure-test-db.js && playwright test --ui",
+    "test:e2e:headed": "node scripts/ensure-test-db.js && playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1"
+  }
+}

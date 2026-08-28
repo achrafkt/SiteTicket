@@ -24,6 +24,7 @@ export function KanbanCard({ ticket, onOpen }: KanbanCardProps) {
   return (
     <div
       ref={setNodeRef}
+      data-testid="kanban-card"
       style={transform ? { transform: CSS.Translate.toString(transform) } : undefined}
       {...attributes}
       {...listeners}

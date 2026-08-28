@@ -61,6 +61,22 @@ The backend seeds reference data and a default administrator account at startup 
 - Email: `admin@site-ticket.local`
 - Password: `Admin1234!`
 
+## Testing
+
+- Backend unit tests: `npm --prefix backend run test`
+- Backend integration tests (real Postgres, `docker-compose.test.yml`, port 5433): `npm --prefix backend run test:integration`
+- Frontend unit tests: `npm --prefix web run test`
+- End-to-end tests (real browser against the full frontend + backend + `docker-compose.test.yml` database, ports 3010/3011 — never touches the dev servers on 3000/3001 or the dev database on 5432):
+
+  ```bash
+  cd e2e
+  npm install
+  npx playwright install chromium
+  npm run test:e2e
+  ```
+
+  This single command starts the test database, migrates it, boots a backend and frontend dedicated to the test, runs the tests, and tears the servers down. See `e2e/playwright.config.ts` for details.
+
 ## Main API Endpoints
 
 - `GET /health`

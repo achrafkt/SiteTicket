@@ -21,6 +21,7 @@ export function BoardColumn({ status, tickets, types, onOpenTicket, onCreateTick
   return (
     <div
       ref={setNodeRef}
+      data-testid={`board-column-${status.code}`}
       className={`flex h-full w-72 shrink-0 flex-col rounded-xl transition-colors duration-150 ${
         isOver ? 'bg-blue-50/70 ring-2 ring-blue-200' : 'bg-slate-100/70'
       }`}
