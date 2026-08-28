@@ -60,6 +60,42 @@ describe('ProjectsService', () => {
     });
   });
 
+  describe('search()', () => {
+    it('scopes the search to the visibility filter and matches name/code/client', async () => {
+      const filter = { members: { some: { user_id: actor.id } } };
+      access.visibleProjectIdsFilter.mockResolvedValue(filter as never);
+      prisma.project.findMany.mockResolvedValue([{ id: 'p1' }] as never);
+
+      const result = await service.search('tour nord', actor);
+
+      expect(result).toEqual([{ id: 'p1' }]);
+      expect(prisma.project.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            ...filter,
+            OR: [
+              { name: { contains: 'tour nord', mode: 'insensitive' } },
+              { code: { contains: 'tour nord', mode: 'insensitive' } },
+              { client_name: { contains: 'tour nord', mode: 'insensitive' } },
+            ],
+          }),
+          take: 5,
+        }),
+      );
+    });
+
+    it('does not filter by visibility when the actor has broad access', async () => {
+      access.visibleProjectIdsFilter.mockResolvedValue(undefined);
+      prisma.project.findMany.mockResolvedValue([] as never);
+
+      await service.search('tour', actor, 3);
+
+      expect(prisma.project.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 3 }),
+      );
+    });
+  });
+
   describe('findOne()', () => {
     it('checks chantier access before looking up the project', async () => {
       access.assertCanView.mockRejectedValue(new Error('forbidden'));

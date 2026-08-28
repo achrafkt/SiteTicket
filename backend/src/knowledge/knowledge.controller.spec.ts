@@ -22,6 +22,7 @@ describe('KnowledgeController', () => {
     service = {
       findCategories: jest.fn(),
       findAllArticles: jest.fn(),
+      search: jest.fn(),
       findOneArticle: jest.fn(),
       createArticle: jest.fn(),
       updateArticle: jest.fn(),
@@ -49,6 +50,23 @@ describe('KnowledgeController', () => {
 
     expect(service.findAllArticles).toHaveBeenCalledWith(expectedActor);
     expect(result).toEqual(['article']);
+  });
+
+  it('searchArticles delegates to the service with the query and actor', async () => {
+    service.search.mockResolvedValue(['article'] as never);
+
+    const result = await controller.searchArticles('fuite', user);
+
+    expect(service.search).toHaveBeenCalledWith('fuite', expectedActor);
+    expect(result).toEqual(['article']);
+  });
+
+  it('searchArticles defaults to an empty query when none is provided', async () => {
+    service.search.mockResolvedValue([] as never);
+
+    await controller.searchArticles(undefined, user);
+
+    expect(service.search).toHaveBeenCalledWith('', expectedActor);
   });
 
   it('findOneArticle delegates with the article id and actor', async () => {

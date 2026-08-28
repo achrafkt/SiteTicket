@@ -28,6 +28,7 @@ describe('TicketsController', () => {
   beforeEach(() => {
     service = {
       findAll: jest.fn(),
+      search: jest.fn(),
       findOne: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -55,6 +56,22 @@ describe('TicketsController', () => {
     const result = await controller.findAll(user);
 
     expect(service.findAll).toHaveBeenCalledWith(expectedActor);
+    expect(result).toEqual(['ticket']);
+  });
+
+  it('search returns an empty array without calling the service for a blank query', async () => {
+    const result = await controller.search('   ', user);
+
+    expect(result).toEqual([]);
+    expect(service.search).not.toHaveBeenCalled();
+  });
+
+  it('search delegates to the service with the query and actor', async () => {
+    service.search.mockResolvedValue(['ticket'] as never);
+
+    const result = await controller.search('fuite', user);
+
+    expect(service.search).toHaveBeenCalledWith({ query: 'fuite', limit: 5 }, expectedActor);
     expect(result).toEqual(['ticket']);
   });
 
