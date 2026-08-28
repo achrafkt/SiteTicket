@@ -122,6 +122,20 @@ describe('AppHeader — global search', () => {
     expect(screen.getByText('Aucun résultat pour « xyzzy ».')).toBeInTheDocument();
   });
 
+  it('reopens the dropdown when the search input regains focus', async () => {
+    searchProjectsMock.mockResolvedValue([{ id: 'project-1', name: 'Tour Nord', code: 'TN-01' }]);
+    render(<AppHeader />);
+    const input = screen.getByPlaceholderText('Rechercher dans SiteTicket...');
+    await typeQuery('to');
+    expect(screen.getByText('Tour Nord')).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByText('Tour Nord')).not.toBeInTheDocument();
+
+    fireEvent.focus(input);
+    expect(screen.getByText('Tour Nord')).toBeInTheDocument();
+  });
+
   it('clears results instead of crashing when a search module rejects', async () => {
     searchTicketsMock.mockResolvedValue([
       { id: 'ticket-1', ticket_number: 'TKT-1', title: 'Fuite toiture', project: { id: 'p1', name: 'Chantier A' }, status: { code: 'open', name: 'Ouvert' } },
