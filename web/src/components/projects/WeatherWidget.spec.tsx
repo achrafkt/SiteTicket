@@ -76,6 +76,7 @@ describe('WeatherWidget', () => {
   });
 
   it('does not update state after unmount', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     let resolveFetch: (value: unknown) => void = () => {};
     fetchMock.mockReturnValue(
       new Promise((resolve) => {
@@ -91,7 +92,10 @@ describe('WeatherWidget', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    // no assertion needed beyond "did not throw" — this exercises the
-    // cancelled-cleanup path in the effect
+
+    // The cancelled-cleanup guard in the effect must prevent a setState call
+    // after unmount, which React would otherwise report via console.error.
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });
