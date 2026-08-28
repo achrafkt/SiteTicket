@@ -10,6 +10,7 @@ import {
   getProjectMembers,
   getRoles,
   removeProjectMember,
+  resetAdminUserPassword,
   updateAdminProject,
   updateAdminUser,
 } from './admin-api';
@@ -62,6 +63,14 @@ describe('admin-api users', () => {
   it('deleteAdminUser DELETEs /users/:id', () => {
     deleteAdminUser('user-1');
     expect(mockedApiFetch).toHaveBeenCalledWith('/users/user-1', { method: 'DELETE' });
+  });
+
+  it('resetAdminUserPassword PATCHes /users/:id/reset-password', () => {
+    resetAdminUserPassword('user-1', 'new-secret');
+    expect(mockedApiFetch).toHaveBeenCalledWith('/users/user-1/reset-password', {
+      method: 'PATCH',
+      body: JSON.stringify({ password: 'new-secret' }),
+    });
   });
 });
 
