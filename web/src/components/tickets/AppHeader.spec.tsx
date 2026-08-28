@@ -122,6 +122,18 @@ describe('AppHeader — global search', () => {
     expect(screen.getByText('Aucun résultat pour « xyzzy ».')).toBeInTheDocument();
   });
 
+  it('clears results instead of crashing when a search module rejects', async () => {
+    searchTicketsMock.mockResolvedValue([
+      { id: 'ticket-1', ticket_number: 'TKT-1', title: 'Fuite toiture', project: { id: 'p1', name: 'Chantier A' }, status: { code: 'open', name: 'Ouvert' } },
+    ]);
+    searchProjectsMock.mockRejectedValue(new Error('network error'));
+
+    render(<AppHeader />);
+    await typeQuery('to');
+
+    expect(screen.getByText('Aucun résultat pour « to ».')).toBeInTheDocument();
+  });
+
   it('opens a ticket result in the helpdesk and closes the dropdown', async () => {
     searchTicketsMock.mockResolvedValue([
       { id: 'ticket-1', ticket_number: 'TKT-1', title: 'Fuite toiture', project: { id: 'p1', name: 'Chantier A' }, status: { code: 'open', name: 'Ouvert' } },
