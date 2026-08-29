@@ -16,8 +16,8 @@ const mockedCreate = vi.mocked(createKnowledgeArticle);
 const mockedUpdate = vi.mocked(updateKnowledgeArticle);
 
 const CATEGORIES: KnowledgeCategory[] = [
-  { id: 'cat-1', code: 'safety', name: 'Sécurité', sortOrder: 0 },
-  { id: 'cat-2', code: 'procedure', name: 'Procédures', sortOrder: 1 },
+  { id: 'cat-1', code: 'SAFETY_SHEET', name: 'Sécurité', sortOrder: 0 },
+  { id: 'cat-2', code: 'PROCEDURE', name: 'Procédures', sortOrder: 1 },
 ];
 
 const ROLES: ApiRole[] = [
@@ -52,7 +52,7 @@ function makeArticle(overrides: Partial<KnowledgeArticle> = {}): KnowledgeArticl
     id: 'article-1',
     title: 'Consignes chantier',
     content: 'Contenu existant',
-    category: { id: 'cat-1', code: 'safety', name: 'Sécurité' },
+    category: { id: 'cat-1', code: 'SAFETY_SHEET', name: 'Sécurité' },
     visibleRoles: ['moe'],
     needsReview: false,
     validUntil: null,
